@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Tic Tac Toe — Play vs AI or a Friend</title>
+<style>
+  :root{
+    --ink:#1b1f23;
+    --paper:#f6f3ec;
+    --line:#1b1f23;
+    --x-color:#c4502f;
+    --o-color:#2f5d62;
+    --muted:#7a766c;
+    --accent:#e8b84b;
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    min-height:100vh;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:'Courier New', ui-monospace, monospace;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    padding:24px;
+  }
+
+  .wrap{
+    width:100%;
+    max-width:480px;
+  }
+
+  header{
+    text-align:center;
+    margin-bottom:18px;
+  }
+
+  h1{
+    font-family: Georgia, 'Times New Roman', serif;
+    font-weight:700;
+    font-size:clamp(28px, 6vw, 40px);
+    letter-spacing:-0.5px;
+    margin:0 0 4px 0;
+  }
+
+  h1 .x{color:var(--x-color);}
+  h1 .o{color:var(--o-color);}
+
+  .subtitle{
+    color:var(--muted);
+    font-size:13px;
+    letter-spacing:0.04em;
+    text-transform:uppercase;
+  }
+
+  .panel{
+    border:2px solid var(--line);
+    background:#fffdf9;
+    padding:18px;
+  }
+
+  .mode-row{
+    display:flex;
+    gap:8px;
+    margin-bottom:14px;
+  }
+
+  .mode-btn{
+    flex:1;
+    padding:10px 8px;
+    border:2px solid var(--line);
+    background:transparent;
+    font-family:inherit;
+    font-size:13px;
+    font-weight:700;
+    text-transform:uppercase;
+    letter-spacing:0.03em;
+    cursor:pointer;
+    color:var(--ink);
+    transition:background .15s, color .15s;
+  }
+  .mode-btn.active{
+    background:var(--ink);
+    color:var(--paper);
+  }
+
+  .status{
+    text-align:center;
+    font-size:15px;
+    font-weight:700;
+    text-transform:uppercase;
+    letter-spacing:0.04em;
+    min-height:22px;
+    margin-bottom:14px;
+  }
+  .status.win .x{color:var(--x-color);}
+  .status.win .o{color:var(--o-color);}
+
+  .board{
+    display:grid;
+    grid-template-columns:repeat(3, 1fr);
+    gap:6px;
+    background:var(--line);
+    border:2px solid var(--line);
+    aspect-ratio:1/1;
+  }
+
+  .cell{
+    background:#fffdf9;
+    border:none;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    font-family: Georgia, serif;
+    font-size:clamp(36px, 12vw, 64px);
+    font-weight:700;
+    cursor:pointer;
+    line-height:1;
+    padding:0;
+    position:relative;
+  }
+  .cell:disabled{cursor:default;}
+  .cell.x{color:var(--x-color);}
+  .cell.o{color:var(--o-color);}
+
+  .cell:not(:disabled):hover{background:#efe9da;}
+
+  .cell.win-cell::after{
+    content:"";
+    position:absolute;
+    inset:6px;
+    border:3px solid var(--accent);
+    pointer-events:none;
+  }
+
+  .controls{
+    display:flex;
+    gap:10px;
+    margin-top:16px;
+  }
+
+  .btn{
+    flex:1;
+    padding:12px;
+    border:2px solid var(--line);
+    background:var(--ink);
+    color:var(--paper);
+    font-family:inherit;
+    font-size:13px;
+    font-weight:700;
+    text-transform:uppercase;
+    letter-spacing:0.04em;
+    cursor:pointer;
+  }
+  .btn.secondary{
+    background:transparent;
+    color:var(--ink);
+  }
+  .btn:hover{opacity:0.85;}
+
+  .score{
+    display:flex;
+    justify-content:space-between;
+    margin-top:16px;
+    font-size:12px;
+    text-transform:uppercase;
+    letter-spacing:0.04em;
+    color:var(--muted);
+  }
+  .score span b{
+    display:block;
+    font-size:20px;
+    font-family:Georgia, serif;
+    color:var(--ink);
+  }
+
+  footer{
+    text-align:center;
+    margin-top:18px;
+    font-size:11px;
+    color:var(--muted);
+    letter-spacing:0.03em;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    .cell{transition:none;}
+  }
+</style>
+</head>
+<body>
+
+<div class="wrap">
+  <header>
+    <h1><span class="x">X</span>'s &amp; <span class="o">O</span>'s</h1>
+    <div class="subtitle">Tic Tac Toe</div>
+  </header>
+
+  <div class="panel">
+    <div class="mode-row">
+      <button class="mode-btn active" data-mode="ai">Vs AI</button>
+      <button class="mode-btn" data-mode="2p">2 Players</button>
+    </div>
+
+    <div class="status" id="status">Your turn — play X</div>
+
+    <div class="board" id="board"></div>
+
+    <div class="controls">
+      <button class="btn" id="newGame">New Round</button>
+      <button class="btn secondary" id="resetScore">Reset Score</button>
+    </div>
+
+    <div class="score">
+      <span>X wins<b id="scoreX">0</b></span>
+      <span>Draws<b id="scoreD">0</b></span>
+      <span>O wins<b id="scoreO">0</b></span>
+    </div>
+  </div>
+
+  <footer>Made with care — yours to publish anywhere.</footer>
+</div>
+
+<script>
+(function(){
+  const boardEl = document.getElementById('board');
+  const statusEl = document.getElementById('status');
+  const newGameBtn = document.getElementById('newGame');
+  const resetScoreBtn = document.getElementById('resetScore');
+  const modeBtns = document.querySelectorAll('.mode-btn');
+  const scoreXEl = document.getElementById('scoreX');
+  const scoreOEl = document.getElementById('scoreO');
+  const scoreDEl = document.getElementById('scoreD');
+
+  let board = Array(9).fill(null);
+  let current = 'X';
+  let mode = 'ai'; // 'ai' or '2p'
+  let gameOver = false;
+  let scores = { X:0, O:0, D:0 };
+
+  const WIN_LINES = [
+    [0,1,2],[3,4,5],[6,7,8],
+    [0,3,6],[1,4,7],[2,5,8],
+    [0,4,8],[2,4,6]
+  ];
+
+  function buildBoard(){
+    boardEl.innerHTML = '';
+    for(let i=0;i<9;i++){
+      const cell = document.createElement('button');
+      cell.className = 'cell';
+      cell.setAttribute('data-i', i);
+      cell.setAttribute('aria-label', 'Cell ' + (i+1));
+      cell.addEventListener('click', onCellClick);
+      boardEl.appendChild(cell);
+    }
+  }
+
+  function render(){
+    const cells = boardEl.querySelectorAll('.cell');
+    cells.forEach((cell, i) => {
+      cell.textContent = board[i] || '';
+      cell.className = 'cell' + (board[i] ? ' ' + board[i].toLowerCase() : '');
+      cell.disabled = !!board[i] || gameOver;
+    });
+  }
+
+  function checkWinner(b){
+    for(const line of WIN_LINES){
+      const [a,c,d] = line;
+      if(b[a] && b[a] === b[c] && b[a] === b[d]){
+        return { winner: b[a], line };
+      }
+    }
+    if(b.every(v => v)) return { winner: 'draw', line: null };
+    return null;
+  }
+
+  function setStatus(text, winClass){
+    statusEl.innerHTML = text;
+    statusEl.className = 'status' + (winClass ? ' win' : '');
+  }
+
+  function onCellClick(e){
+    const i = parseInt(e.currentTarget.getAttribute('data-i'));
+    if(board[i] || gameOver) return;
+    makeMove(i, current);
+
+    const result = checkWinner(board);
+    if(result){
+      finishGame(result);
+      return;
+    }
+
+    current = current === 'X' ? 'O' : 'X';
+
+    if(mode === 'ai' && current === 'O' && !gameOver){
+      setStatus('AI is thinking…');
+      setTimeout(aiMove, 400);
+    } else {
+      updateTurnStatus();
+    }
+  }
+
+  function makeMove(i, player){
+    board[i] = player;
+    render();
+  }
+
+  function updateTurnStatus(){
+    if(mode === 'ai'){
+      setStatus(current === 'X' ? 'Your turn — play X' : 'AI is thinking…');
+    } else {
+      setStatus('Player ' + current + '\'s turn — play <span class="' + current.toLowerCase() + '">' + current + '</span>');
+    }
+  }
+
+  function finishGame(result){
+    gameOver = true;
+    render();
+    if(result.winner === 'draw'){
+      scores.D++;
+      scoreDEl.textContent = scores.D;
+      setStatus("It's a draw");
+    } else {
+      scores[result.winner]++;
+      (result.winner === 'X' ? scoreXEl : scoreOEl).textContent = scores[result.winner];
+      setStatus('<span class="' + result.winner.toLowerCase() + '">' + result.winner + '</span> wins!', true);
+      result.line.forEach(i => {
+        boardEl.children[i].classList.add('win-cell');
+      });
+    }
+  }
+
+  // --- Simple AI: win > block > center > corner > random ---
+  function aiMove(){
+    if(gameOver) return;
+    const i = bestMove(board);
+    makeMove(i, 'O');
+
+    const result = checkWinner(board);
+    if(result){
+      finishGame(result);
+      return;
+    }
+    current = 'X';
+    updateTurnStatus();
+  }
+
+  function emptyCells(b){
+    return b.map((v,i)=>v?null:i).filter(v=>v!==null);
+  }
+
+  function bestMove(b){
+    // 1. Can AI win this move?
+    for(const i of emptyCells(b)){
+      const copy = b.slice(); copy[i]='O';
+      if(checkWinner(copy)?.winner === 'O') return i;
+    }
+    // 2. Can player win next move? Block it.
+    for(const i of emptyCells(b)){
+      const copy = b.slice(); copy[i]='X';
+      if(checkWinner(copy)?.winner === 'X') return i;
+    }
+    // 3. Take center
+    if(!b[4]) return 4;
+    // 4. Take a corner
+    const corners = [0,2,6,8].filter(i => !b[i]);
+    if(corners.length) return corners[Math.floor(Math.random()*corners.length)];
+    // 5. Take any remaining edge
+    const remaining = emptyCells(b);
+    return remaining[Math.floor(Math.random()*remaining.length)];
+  }
+
+  function newRound(){
+    board = Array(9).fill(null);
+    current = 'X';
+    gameOver = false;
+    render();
+    updateTurnStatus();
+  }
+
+  modeBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      modeBtns.forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      mode = btn.getAttribute('data-mode');
+      newRound();
+    });
+  });
+
+  newGameBtn.addEventListener('click', newRound);
+  resetScoreBtn.addEventListener('click', () => {
+    scores = { X:0, O:0, D:0 };
+    scoreXEl.textContent = 0;
+    scoreOEl.textContent = 0;
+    scoreDEl.textContent = 0;
+  });
+
+  buildBoard();
+  render();
+  updateTurnStatus();
+})();
+</script>
+
+</body>
+</html>
